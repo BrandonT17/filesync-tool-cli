@@ -1,0 +1,35 @@
+{
+  "name": "filesync",
+  "version": "1.0.0",
+  "description": "filesync utility tool",
+  "keywords": [
+    "utility",
+    "co-op",
+    "node-js",
+    "collaborate",
+    "fileshare"
+  ],
+  "homepage": "https://github.com/BrandonT17/filesync#readme",
+  "bugs": {
+    "url": "https://github.com/BrandonT17/filesync/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BrandonT17/filesync.git"
+  },
+  "license": "ISC",
+  "author": [
+    "Brandon Thach",
+    "Amyr Dayrit"
+  ],
+  "type": "commonjs",
+  "main": "server.js",
+  "scripts": {
+    "test": "npm test",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^5.2.1",
+    "socket.io": "^4.8.3"
+  }
+}

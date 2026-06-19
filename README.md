@@ -6,5 +6,3 @@ status: in-progress
 ---
 
 # Synku - distributed file sync utility tool
-
-## MVP Description
