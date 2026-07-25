@@ -1,54 +1,87 @@
 const http = require("http");
 const socketIO = require("socket.io");
-const express = require("express"); // load express library
+const express = require("express");
 
-const app = express(); // create express app
-const server = http.createServer(app); // create http server w/ exp
-const io = socketIO(server); // initialize socket.io
-const port = 3000; // set port to 3000
+const app = express();
+const server = http.createServer(app);
+const io = socketIO(server);
+const port = 3000;
 
-const rooms = {}; // to store active rooms
+// Store active rooms: { [roomCode]: Set(socketId) }
+const rooms = {};
 
-// FUNCTION: generate room code of length 4
+// Generate 4-letter uppercase code
 const generateRoomCode = () =>
   Math.random().toString(36).substring(2, 6).toUpperCase();
 
-// HANDLE CONNECTION
 io.on("connection", (socket) => {
-  console.log("user connected:" + socket.id);
+  console.log(`[+] User connected: ${socket.id}`);
 
-  // HOST: generate room code and wait
+  // HOST A ROOM
   socket.on("host", () => {
-    const code = generateRoomCode();
-    rooms[code] = [socket.id]; // create new room w/ socket id
+    let code = generateRoomCode();
+    // Ensure room code uniqueness
+    while (rooms[code]) {
+      code = generateRoomCode();
+    }
+
+    rooms[code] = new Set([socket.id]);
     socket.join(code);
-    socket.emit("room_created", code); // send room code to client
-    console.log(`Room ${code} created by socket ${socket.id}`);
+    socket.roomCode = code; // Attach room code to socket for easy lookup
+
+    socket.emit("room_created", code);
+    console.log(`[Room ${code}] Created by host ${socket.id}`);
   });
 
+  // JOIN A ROOM
   socket.on("join", (code) => {
-    if (!rooms[code]) {
-      socket.emit("error", "room not found");
+    const formattedCode = code ? code.toUpperCase() : "";
+
+    if (!rooms[formattedCode]) {
+      socket.emit("error", "Room not found.");
       return;
     }
-    rooms[code].push(socket.id); // add socket to room
-    socket.join(code);
-    socket.emit("joined_room", code);
-    socket.to(code).emit("user_joined", socket.id); // notify that someone joined
-    console.log(`Socket ${socket.id} joined room ${code}`);
+
+    rooms[formattedCode].add(socket.id);
+    socket.join(formattedCode);
+    socket.roomCode = formattedCode;
+
+    socket.emit("joined_room", formattedCode);
+    // Notify other peers in the room
+    socket.to(formattedCode).emit("peer_joined", socket.id);
+    console.log(`[Room ${formattedCode}] Peer ${socket.id} joined`);
   });
 
+  // RELAY FILE CHANGES
+  socket.on("file_change", (data) => {
+    if (!socket.roomCode) return;
+
+    // Broadcast change to everyone in the room except the sender
+    socket.to(socket.roomCode).emit("file_change", data);
+  });
+
+  // DISCONNECT & CLEANUP
   socket.on("disconnect", () => {
-    console.log("user disconnected:" + socket.id);
+    console.log(`[-] User disconnected: ${socket.id}`);
+    const code = socket.roomCode;
+
+    if (code && rooms[code]) {
+      rooms[code].delete(socket.id);
+      socket.to(code).emit("peer_left", socket.id);
+
+      // Clean up empty rooms to prevent memory leaks
+      if (rooms[code].size === 0) {
+        delete rooms[code];
+        console.log(`[Room ${code}] Deleted (empty)`);
+      }
+    }
   });
 });
 
-// BASIC ROUTE
 app.get("/", (req, res) => {
-  res.send("Welcome. Room code is: " + generateRoomCode());
+  res.send("Synku Server Running");
 });
 
-// START SERVER
 server.listen(port, () => {
-  console.log(`server running at http://localhost:${port}`);
+  console.log(`Synku relay server active on http://localhost:${port}`);
 });

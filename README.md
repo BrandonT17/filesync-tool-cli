@@ -9,6 +9,6 @@ status: in-progress
 
 how to use:
 
-- terminal 1: `node server/server.js`
-- terminal 2: node client/index.js host (create room)
-- terminal 3: node client/index.js join [CODE]
+- terminal 1: `node server.js`
+- terminal 2: `node client.js host (create room)`
+- terminal 3: `node client.js join {CODE}`
